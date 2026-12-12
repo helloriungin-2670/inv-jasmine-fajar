@@ -24,7 +24,7 @@ export const id = {
   'events.date': 'Sabtu, 9 Januari 2027',
   'events.openMaps': 'Google Maps',
   'events.weddingLabel': 'Pernikahan Jasmine & Fajar',
-  'events.weddingName1': 'Tangkuban Perahu Jami Mosque',
+  'events.weddingName1': 'Tangkuban Perahu\nJami Mosque',
   'events.weddingName2': 'Jakarta Selatan',
   'events.weddingDate': 'Sabtu, 9 Januari 2027',
   'events.weddingTime': 'Akad 09.00 WIB\nResepsi 11.00 – 14.00 WIB',
