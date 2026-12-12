@@ -1,5 +1,5 @@
 // Integrasi API riungin.id (Mode Privat & Siap Kunci 1 Perangkat)
-import { INVITATION_CONFIG } from './config.js?v=20261211';
+import { INVITATION_CONFIG } from './config.js?v=20261212';
 
 const BASE_API_URL = INVITATION_CONFIG.api.baseUrl;
 const EVENT_SLUG = INVITATION_CONFIG.api.eventSlug;
@@ -86,7 +86,7 @@ export async function fetchGuestRsvp(uid, deviceId) {
           name: data.name || 'Tamu Undangan',
           origin: data.origin || '',
           rsvpStatus: data.rsvpStatus || 'pending',
-          pax: typeof data.pax === 'number' && data.pax > 0 ? data.pax : 1,
+          pax: typeof data.pax === 'number' && data.pax > 0 ? Math.min(2, data.pax) : 1,
           rsvpMessage: data.rsvpMessage || data.rsvp_message || '',
           table: data.table || '',
         },
@@ -138,7 +138,7 @@ export async function submitGuestRsvp({ uid, name, deviceId, rsvpStatus, pax, rs
         name,
         deviceId,
         rsvpStatus,
-        pax: typeof pax === 'number' ? pax : 1,
+        pax: typeof pax === 'number' ? Math.min(2, Math.max(1, pax)) : 1,
         ...(rsvp_message !== undefined ? { rsvp_message } : {}),
       }),
     });

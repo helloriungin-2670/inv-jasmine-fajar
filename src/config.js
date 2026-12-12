@@ -6,7 +6,7 @@ export const INVITATION_CONFIG = {
   api: {
     baseUrl: 'https://api.riungin.id',
     eventSlug: 'fajar-jasmine',
-    eventName: 'Jasmine & Fajar',
+    eventName: 'Fajar & Jasmine',
   },
 
   couple: {
@@ -44,9 +44,20 @@ export const INVITATION_CONFIG = {
 
   gifts: {
     enabled: true,
-    bankName: 'Bank Jago',
-    accountNumber: '106648079437',
-    accountHolder: "Jasmine Qur'ani",
+    accounts: [
+      {
+        key: 'bank-jago',
+        bankName: 'Bank Jago',
+        accountNumber: '106648079437',
+        accountHolder: "Jasmine Qur'ani",
+      },
+      {
+        key: 'bank-bca',
+        bankName: 'Bank BCA',
+        accountNumber: '3000717303',
+        accountHolder: 'Achmad Fajar Akbar Sutrisno',
+      },
+    ],
     physicalPhone: '0819-3202-6716',
     physicalAddress:
       'Jl. Mampang Prapatan XV No. 10KL, RT.12/RW.5, Duren Tiga, Pancoran, South Jakarta City, Jakarta 12760',
@@ -70,7 +81,7 @@ export const INVITATION_CONFIG = {
     dressCode: false,
     rsvp: true,
     wishes: true,
-    timeline: true,
+    timeline: false,
   },
 };
 

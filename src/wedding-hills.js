@@ -1,5 +1,5 @@
-import { INVITATION_CONFIG, getGoogleCalendarUrl } from './config.js?v=20261211';
-import { submitGuestRsvp } from './riungin-api.js?v=20261211';
+import { INVITATION_CONFIG, getGoogleCalendarUrl } from './config.js?v=20261212';
+import { submitGuestRsvp } from './riungin-api.js?v=20261212';
 
 export function HillsHero({ React: R, Motion: M, name1, name2, showText, onVideoEnded, language }) {
   const h = R.createElement;
@@ -401,15 +401,24 @@ export function HillsGifts({ React: R, Motion: M }) {
       transition: { duration: 0.35, ease: 'easeOut' },
       className: 'mx-auto mt-8 flex w-full max-w-[520px] flex-col gap-3 px-2'
     },
-      h('div', { className: 'border border-olive/40 bg-secondary/40 px-5 py-5 text-center' },
-        h('p', { className: 'font-body text-[10px] uppercase tracking-[0.22em] text-olive' }, gifts.bankName),
-        h('p', { className: 'mt-2 font-display text-2xl tracking-wider text-foreground' }, gifts.accountNumber),
-        h('p', { className: 'mt-1 font-body text-[13px] text-foreground/80' }, `a.n. ${gifts.accountHolder}`),
-        h('button', {
-          type: 'button',
-          onClick: () => handleCopy('bank', gifts.accountNumber),
-          className: 'hills-gift-copy-btn'
-        }, copiedKey === 'bank' ? 'Nomor Rekening Tersalin ✓' : 'Salin Nomor Rekening')
+      (gifts.accounts || [
+        {
+          key: 'bank',
+          bankName: gifts.bankName,
+          accountNumber: gifts.accountNumber,
+          accountHolder: gifts.accountHolder,
+        },
+      ]).map((acc) =>
+        h('div', { key: acc.key, className: 'border border-olive/40 bg-secondary/40 px-5 py-5 text-center' },
+          h('p', { className: 'font-body text-[10px] uppercase tracking-[0.22em] text-olive' }, acc.bankName),
+          h('p', { className: 'mt-2 font-display text-2xl tracking-wider text-foreground' }, acc.accountNumber),
+          h('p', { className: 'mt-1 font-body text-[13px] text-foreground/80' }, `a.n. ${acc.accountHolder}`),
+          h('button', {
+            type: 'button',
+            onClick: () => handleCopy(acc.key, acc.accountNumber),
+            className: 'hills-gift-copy-btn'
+          }, copiedKey === acc.key ? 'Nomor Rekening Tersalin ✓' : 'Salin Nomor Rekening')
+        )
       ),
 
       h('div', { className: 'border border-olive/40 bg-secondary/40 px-5 py-5 text-center' },
@@ -501,7 +510,7 @@ export function HillsRsvpAndWishes({
   const [attendance, setAttendance] = R.useState(() =>
     guest && guest.rsvpStatus === 'not_attending' ? 'not_attending' : 'attending'
   );
-  const [pax, setPax] = R.useState(() => (guest && typeof guest.pax === 'number' && guest.pax > 0 ? guest.pax : 1));
+  const [pax, setPax] = R.useState(() => (guest && typeof guest.pax === 'number' && guest.pax > 0 ? Math.min(2, guest.pax) : 1));
   const [message, setMessage] = R.useState(() => (guest && guest.rsvpMessage) || '');
   const [submitting, setSubmitting] = R.useState(false);
   const [errorText, setErrorText] = R.useState('');
@@ -514,7 +523,7 @@ export function HillsRsvpAndWishes({
     if (guest.name) setDisplayName(guest.name);
     if (guest.rsvpStatus && guest.rsvpStatus !== 'pending') {
       setAttendance(guest.rsvpStatus === 'not_attending' ? 'not_attending' : 'attending');
-      setPax(typeof guest.pax === 'number' && guest.pax > 0 ? guest.pax : 1);
+      setPax(typeof guest.pax === 'number' && guest.pax > 0 ? Math.min(2, guest.pax) : 1);
       if (guest.rsvpMessage) setMessage(guest.rsvpMessage);
       setConfirmedStatus(guest.rsvpStatus);
       setEditing(false);
@@ -538,7 +547,7 @@ export function HillsRsvpAndWishes({
       name: cleanName,
       deviceId,
       rsvpStatus: attendance,
-      pax: attendance === 'attending' ? pax : 1,
+      pax: attendance === 'attending' ? Math.min(2, Math.max(1, pax)) : 1,
       rsvp_message: cleanMsg,
     };
 
@@ -663,7 +672,7 @@ export function HillsRsvpAndWishes({
               ),
 
               attendance === 'attending' && h('div', null,
-                stepLabel('03', 'Jumlah Tamu yang Hadir'),
+                stepLabel('03', 'Jumlah Tamu yang Hadir (Maks. 2 Orang)'),
                 h('div', { className: 'inline-flex items-stretch border border-olive/70 bg-background/70' },
                   h('button', {
                     type: 'button',
@@ -676,8 +685,8 @@ export function HillsRsvpAndWishes({
                   h('button', {
                     type: 'button',
                     'aria-label': 'Tambah',
-                    disabled: pax >= 5,
-                    onClick: () => setPax((p) => Math.min(5, p + 1)),
+                    disabled: pax >= 2,
+                    onClick: () => setPax((p) => Math.min(2, p + 1)),
                     className: 'flex h-11 w-11 items-center justify-center text-olive transition-colors hover:bg-olive/10 disabled:opacity-30'
                   }, '+')
                 )
