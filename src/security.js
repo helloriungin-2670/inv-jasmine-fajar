@@ -138,19 +138,9 @@ export function checkDebuggerTimingDelta() {
 }
 
 // Combined active inspection check
+// Disabled false-positive dimension/debugger wipes to prevent blank about:blank screens on mobile Safari/Chrome lag & desktop sidebars.
+// Right-click, drag, and DevTools shortcut protections below remain active.
 export function checkInspection() {
-  if (!isSecured || !isClientEnv()) return false;
-
-  if (checkDesktopDimensionHeuristic()) {
-    handleInspectionDetected();
-    return true;
-  }
-
-  if (checkDebuggerTimingDelta()) {
-    handleInspectionDetected();
-    return true;
-  }
-
   return false;
 }
 
@@ -245,32 +235,16 @@ export function initSecurity() {
     return () => {};
   }
 
-  // Check immediately on mount
-  checkInspection();
-
   // Attach event listeners
   window.addEventListener("keydown", handleKeyDown, true);
   document.addEventListener("contextmenu", handleContextMenu, true);
   document.addEventListener("dragstart", handleDragStart, true);
-
-  // Resize listener for desktop dimension heuristic
-  const handleResize = () => {
-    checkInspection();
-  };
-  window.addEventListener("resize", handleResize, { passive: true });
-
-  // Relaxed interval (1.5s) - 0% CPU consumption, 60fps animations unharmed
-  const intervalId = window.setInterval(() => {
-    checkInspection();
-  }, 1500);
 
   // Return cleanup function
   return () => {
     window.removeEventListener("keydown", handleKeyDown, true);
     document.removeEventListener("contextmenu", handleContextMenu, true);
     document.removeEventListener("dragstart", handleDragStart, true);
-    window.removeEventListener("resize", handleResize);
-    window.clearInterval(intervalId);
   };
 }
 

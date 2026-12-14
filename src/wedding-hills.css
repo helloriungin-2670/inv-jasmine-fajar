@@ -105,7 +105,7 @@ html.hills-opening-active img[src*='boda-indonesia'] {
 .hills-open-caption { font-size: 24px; color: #623e4e; background: #fff6e9ed; padding: 15px 30px 2px; min-width: 280px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); border-radius: 4px 4px 0 0; }
 .hills-open-hint { font-size: 10px; letter-spacing: .17em; text-transform: uppercase; color: #623e4e; background: #fff6e9ed; padding: 3px 25px 15px; min-width: 280px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); border-radius: 0 0 4px 4px; }
 .hills-open-icon { display: none !important; }
-.hills-skip { position: absolute; right: 20px; bottom: 20px; color: #623e4e; background: #fff6e9e8; padding: 7px 14px; font-size: 11px; letter-spacing: .08em; z-index: 10; border-radius: 9999px; border: 1px solid #71455220; backdrop-filter: blur(4px); cursor: pointer; }
+.hills-skip { position: absolute; right: 20px; bottom: 20px; color: #623e4e; background: #fff6e9e8; padding: 7px 14px; font-size: 11px; letter-spacing: .08em; z-index: 10; border-radius: 9999px; border: 1px solid #71455220; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); cursor: pointer; }
 
 /* Hide language switcher ID / EN */
 [class*="fixed top-4 right-4"] { display: none !important; }
@@ -268,35 +268,56 @@ img[src*='boda-indonesia'] { animation: hills-guests 9s ease-in-out infinite alt
   z-index: 10;
 }
 
-/* Smooth staggered scroll-reveal (GPU-composited via independent translate/scale) */
-.sr-root.sr-active .sr-item[data-sr='out'] {
-  opacity: 0;
-  will-change: opacity, translate, scale;
+/* Smooth staggered scroll-reveal (GPU-composited with older Safari/Chrome transform fallback) */
+@supports (translate: 0px) and (scale: 1) {
+  .sr-root.sr-active .sr-item[data-sr='out'] {
+    opacity: 0;
+    will-change: opacity, translate, scale;
+  }
+  .sr-root.sr-active .sr-item[data-sr='out']:not([data-sr-fade='true']) {
+    translate: var(--sr-x, 0px) var(--sr-y, 18px);
+    scale: var(--sr-scale, 1);
+  }
+  .sr-root.sr-active .sr-item[data-sr='in'] {
+    will-change: opacity, translate, scale;
+    transition:
+      opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--sr-delay, 0ms),
+      translate 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--sr-delay, 0ms),
+      scale 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--sr-delay, 0ms);
+  }
+  .sr-root.sr-active .sr-item[data-sr='out']:not([data-sr-fade='true']):focus-within {
+    translate: none;
+    scale: none;
+  }
 }
-.sr-root.sr-active .sr-item[data-sr='out']:not([data-sr-fade='true']) {
-  translate: var(--sr-x, 0px) var(--sr-y, 18px);
-  scale: var(--sr-scale, 1);
-}
-.sr-root.sr-active .sr-item[data-sr='in'] {
-  will-change: opacity, translate, scale;
-  transition:
-    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--sr-delay, 0ms),
-    translate 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--sr-delay, 0ms),
-    scale 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--sr-delay, 0ms);
+@supports not ((translate: 0px) and (scale: 1)) {
+  .sr-root.sr-active .sr-item[data-sr='out'] {
+    opacity: 0;
+    will-change: opacity, transform;
+  }
+  .sr-root.sr-active .sr-item[data-sr='out']:not([data-sr-fade='true']) {
+    transform: translate3d(var(--sr-x, 0px), var(--sr-y, 18px), 0) scale(var(--sr-scale, 1));
+  }
+  .sr-root.sr-active .sr-item[data-sr='in'] {
+    will-change: opacity, transform;
+    transition:
+      opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--sr-delay, 0ms),
+      transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--sr-delay, 0ms);
+  }
+  .sr-root.sr-active .sr-item[data-sr='out']:not([data-sr-fade='true']):focus-within {
+    transform: none;
+  }
 }
 .sr-root.sr-active .sr-item[data-sr='out']:focus-within {
   opacity: 1;
   transition: none;
-}
-.sr-root.sr-active .sr-item[data-sr='out']:not([data-sr-fade='true']):focus-within {
-  translate: none;
-  scale: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .sr-root .sr-item[data-sr='out'] {
     opacity: 1;
     translate: none;
     scale: 1;
+    transform: none;
     will-change: auto;
   }
   .sr-root .sr-item[data-sr='in'] {
@@ -326,10 +347,14 @@ img[src*='boda-indonesia'] { animation: hills-guests 9s ease-in-out infinite alt
   opacity: 0;
   transform: translate3d(0, 8px, 0) scale3d(0.42, 0.42, 1);
   transform-origin: center center;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 .anim-ready [data-anim='pop'][data-anim-gran='script'] .anim-script-unit {
   opacity: 0;
   transform: translate3d(0, 14px, 0) scale3d(0.88, 0.88, 1);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 .anim-ready [data-anim='pop'].is-inview .anim-unit {
   animation: textPop var(--unit-dur, 680ms) cubic-bezier(0.22, 1, 0.36, 1) calc(var(--anim-delay, 0ms) + var(--unit-delay, 0ms)) both;
@@ -601,10 +626,14 @@ img[src*='boda-indonesia'] { animation: hills-guests 9s ease-in-out infinite alt
   opacity: 0;
   transform: translate3d(0, 8px, 0) scale3d(0.42, 0.42, 1);
   transform-origin: center center;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 .anim-ready [data-anim='pop'][data-anim-gran='script'] .anim-script-unit {
   opacity: 0;
   transform: translate3d(0, 14px, 0) scale3d(0.88, 0.88, 1);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 .anim-ready [data-anim='pop'].is-inview .anim-unit {
   animation: textPop var(--unit-dur, 680ms) cubic-bezier(0.22, 1, 0.36, 1) calc(var(--anim-delay, 0ms) + var(--unit-delay, 0ms)) both;

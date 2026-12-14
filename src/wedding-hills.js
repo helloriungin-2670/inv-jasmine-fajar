@@ -1,5 +1,5 @@
 import { INVITATION_CONFIG, getGoogleCalendarUrl } from './config.js?v=20261212';
-import { submitGuestRsvp } from './riungin-api.js?v=20261212';
+import { submitGuestRsvp } from './riungin-api.js?v=20261214';
 
 export function HillsHero({ React: R, Motion: M, name1, name2, showText, onVideoEnded, language }) {
   const h = R.createElement;
@@ -29,13 +29,30 @@ export function HillsHero({ React: R, Motion: M, name1, name2, showText, onVideo
   );
 }
 
+function addMediaQueryChangeListener(media, handler) {
+  if (!media) return () => {};
+  if (typeof media.addEventListener === 'function') {
+    media.addEventListener('change', handler);
+    return () => media.removeEventListener('change', handler);
+  }
+  if (typeof media.addListener === 'function') {
+    media.addListener(handler);
+    return () => media.removeListener(handler);
+  }
+  return () => {};
+}
+
 function useReducedMotion(R) {
-  const [reduced, setReduced] = R.useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [reduced, setReduced] = R.useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
   R.useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const changed = () => setReduced(media.matches);
-    media.addEventListener('change', changed);
-    return () => media.removeEventListener('change', changed);
+    return addMediaQueryChangeListener(media, changed);
   }, []);
   return reduced;
 }
@@ -120,10 +137,15 @@ export function HillsOpening({ React: R, guestName, onEnter, onStartMusic, onSho
   const reduced = useReducedMotion(R);
   const transitionStarted = R.useRef(false);
   const fadeTimerRef = R.useRef(null);
+  const watchdogTimerRef = R.useRef(null);
 
   const startTransition = R.useCallback(() => {
     if (transitionStarted.current) return;
     transitionStarted.current = true;
+    if (watchdogTimerRef.current) {
+      window.clearTimeout(watchdogTimerRef.current);
+      watchdogTimerRef.current = null;
+    }
     setIvoryFade(true);
     onShowHeroText?.();
     onEnter?.();
@@ -135,10 +157,8 @@ export function HillsOpening({ React: R, guestName, onEnter, onStartMusic, onSho
 
   R.useEffect(() => {
     const video = videoRef.current;
-    if (video && video.readyState === 0) {
-      video.load();
-    }
     return () => {
+      if (watchdogTimerRef.current) window.clearTimeout(watchdogTimerRef.current);
       if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
       if (video) video.pause();
     };
@@ -191,7 +211,13 @@ export function HillsOpening({ React: R, guestName, onEnter, onStartMusic, onSho
     onStartMusic?.();
 
     const video = videoRef.current;
-    if (video) {
+    if (video && !reduced) {
+      video.defaultMuted = true;
+      video.muted = true;
+      if (watchdogTimerRef.current) window.clearTimeout(watchdogTimerRef.current);
+      watchdogTimerRef.current = window.setTimeout(() => {
+        startTransition();
+      }, 4500);
       if (video.currentTime > 0.05) {
         video.currentTime = 0;
       }
@@ -246,8 +272,9 @@ export function HillsOpening({ React: R, guestName, onEnter, onStartMusic, onSho
       poster: '/assets/lembang-envelope.jpg',
       playsInline: true,
       'webkit-playsinline': 'true',
+      'x5-playsinline': 'true',
       muted: true,
-      preload: 'auto',
+      preload: 'metadata',
       disablePictureInPicture: true,
       disableRemotePlayback: true,
       onTimeUpdate: handleTimeUpdate,
@@ -377,7 +404,7 @@ export function HillsGifts({ React: R, Motion: M }) {
         className: 'mx-auto mt-4 max-w-[260px] text-center font-body text-[15px] italic leading-relaxed text-foreground/80 md:mt-5 md:max-w-[300px] md:text-base'
       }, 'Kehadiran dan doa restu Anda adalah hadiah terindah bagi kami.'),
       h('div', { className: 'relative mx-auto mt-5 aspect-square w-[86vw] md:mt-6 md:w-[400px]' },
-        h('img', { src: '/marco-gifts-anim-alpha.webp', alt: '', className: 'pointer-events-none absolute inset-0 h-full w-full select-none object-contain' }),
+        h('img', { src: '/marco-gifts-anim-alpha.webp', alt: '', loading: 'lazy', decoding: 'async', className: 'pointer-events-none absolute inset-0 h-full w-full select-none object-contain' }),
         h('div', { className: 'absolute inset-0', style: { transform: 'translate(1.7%, -0.9%)' } },
           h('div', { className: 'flex h-full w-full items-center justify-center px-[24%] text-center' },
             h('p', {
@@ -752,7 +779,10 @@ export function HillsRsvpAndWishes({
 // Pop Animation (inv-lely-fitra style for longer prose/phrases) + Scroll-Reveal for all texts & ornaments
 if (typeof window !== 'undefined' && 'IntersectionObserver' in window) {
   (() => {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reducedMotion =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : { matches: false };
     const EXCLUDE =
       '[data-no-scroll-reveal], .hills-hero, .hills-opening, .hills-hero-petals, nav, dialog, [role="dialog"]';
     const POP_EXCLUDE = '.hills-hero, .hills-opening, .hills-wish-card, .hills-riungin-credit, footer, form, nav, dialog, [role="dialog"]';
@@ -874,7 +904,9 @@ if (typeof window !== 'undefined' && 'IntersectionObserver' in window) {
 
       if (attachedMain !== main) {
         attachedMain = main;
-        new MutationObserver(setup).observe(main, { attributes: true, attributeFilter: ['inert'] });
+        if ('MutationObserver' in window) {
+          new MutationObserver(setup).observe(main, { attributes: true, attributeFilter: ['inert'] });
+        }
         main.addEventListener('focusin', (e) => {
           const item = e.target?.closest?.('.sr-item');
           if (item && item.dataset.sr === 'out') {
@@ -980,7 +1012,8 @@ if (typeof window !== 'undefined' && 'IntersectionObserver' in window) {
 
         const hasTranslate = Boolean(cs.translate && cs.translate !== 'none');
         const hasScale = Boolean(cs.scale && cs.scale !== 'none');
-        if (hasTranslate || hasScale) {
+        const hasTransform = Boolean(cs.transform && cs.transform !== 'none');
+        if (hasTranslate || hasScale || hasTransform) {
           el.dataset.srFade = 'true';
         } else if (el.matches(ASSET)) {
           const dx = rect.left + rect.width / 2 - rootCenterX;
@@ -1023,11 +1056,13 @@ if (typeof window !== 'undefined' && 'IntersectionObserver' in window) {
       items.forEach((el) => srObserver.observe(el));
     };
 
-    new MutationObserver(setup).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    });
-    reducedMotion.addEventListener('change', setup);
+    if ('MutationObserver' in window) {
+      new MutationObserver(setup).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+    }
+    addMediaQueryChangeListener(reducedMotion, setup);
 
     const waitForMain = () => {
       if (document.querySelector('main')) {
